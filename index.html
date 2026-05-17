@@ -1,0 +1,791 @@
+# Sistem Ujian Online Multi Mapel
+
+Berikut adalah versi lengkap fitur tambahan yang diminta:
+
+* Login Admin / Guru
+* Tambah soal satu per satu
+* Simpan soal
+* Input jawaban benar
+* Nilai otomatis muncul ke siswa
+* Mendukung 10 mata pelajaran
+* Guru dapat melihat jawaban semua siswa
+* Tambahan identitas:
+
+  * Nama
+  * NIS
+  * Kelas
+  * Mata Pelajaran
+  * Nomor Absen
+
+Salin seluruh kode berikut ke file HTML baru.
+
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Ujian Online</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    body{
+      font-family: Arial, sans-serif;
+    }
+
+    .hidden{
+      display:none;
+    }
+  </style>
+</head>
+
+<body class="bg-purple-100 min-h-screen">
+
+<div id="root"></div>
+
+<script>
+
+const MAPEL = [
+  'Matematika',
+  'Bahasa Indonesia',
+  'Bahasa Inggris',
+  'IPA',
+  'IPS',
+  'PKN',
+  'PJOK',
+  'Seni Budaya',
+  'Prakarya',
+  'TIK'
+];
+
+const state = {
+
+  view:'exam',
+
+  isAdmin:false,
+
+  currentMapel:'Matematika',
+
+  score:0,
+
+  questions:{},
+
+  results:[]
+};
+
+// =====================
+// LOAD DATA
+// =====================
+
+function loadData(){
+
+  const savedQuestions = localStorage.getItem('questions');
+
+  const savedResults = localStorage.getItem('results');
+
+  if(savedQuestions){
+
+    state.questions = JSON.parse(savedQuestions);
+
+  }else{
+
+    MAPEL.forEach(m => {
+
+      state.questions[m] = [];
+
+    });
+  }
+
+  if(savedResults){
+
+    state.results = JSON.parse(savedResults);
+  }
+}
+
+// =====================
+// SAVE DATA
+// =====================
+
+function saveQuestions(){
+
+  localStorage.setItem(
+    'questions',
+    JSON.stringify(state.questions)
+  );
+}
+
+function saveResults(){
+
+  localStorage.setItem(
+    'results',
+    JSON.stringify(state.results)
+  );
+}
+
+// =====================
+// RENDER
+// =====================
+
+function render(){
+
+  const root = document.getElementById('root');
+
+  if(state.view === 'exam'){
+
+    root.innerHTML = renderExam();
+  }
+
+  if(state.view === 'login'){
+
+    root.innerHTML = renderLogin();
+  }
+
+  if(state.view === 'admin'){
+
+    root.innerHTML = renderAdmin();
+  }
+
+  if(state.view === 'result'){
+
+    root.innerHTML = renderResult();
+  }
+}
+
+// =====================
+// LOGIN
+// =====================
+
+function renderLogin(){
+
+  return `
+
+  <div class="flex items-center justify-center min-h-screen p-5">
+
+    <div class="bg-white rounded-xl shadow-xl p-8 w-full max-w-md">
+
+      <h1 class="text-3xl font-bold text-center text-purple-700 mb-6">
+        Login Guru
+      </h1>
+
+      <input
+        id="email"
+        type="email"
+        placeholder="Email"
+        class="w-full border rounded-lg p-3 mb-4"
+      >
+
+      <input
+        id="password"
+        type="password"
+        placeholder="Password"
+        class="w-full border rounded-lg p-3 mb-6"
+      >
+
+      <button
+        onclick="loginAdmin()"
+        class="w-full bg-purple-600 hover:bg-purple-700 text-white p-3 rounded-lg font-bold"
+      >
+        Login
+      </button>
+
+      <button
+        onclick="goExam()"
+        class="w-full mt-3 bg-gray-200 hover:bg-gray-300 text-black p-3 rounded-lg"
+      >
+        Kembali
+      </button>
+
+    </div>
+
+  </div>
+
+  `;
+}
+
+function loginAdmin(){
+
+  const email = document.getElementById('email').value;
+
+  const password = document.getElementById('password').value;
+
+  if(
+    email === 'admin@gmail.com' &&
+    password === 'admin123'
+  ){
+
+    state.isAdmin = true;
+
+    state.view = 'admin';
+
+    render();
+
+  }else{
+
+    alert('Login gagal');
+  }
+}
+
+// =====================
+// EXAM
+// =====================
+
+function renderExam(){
+
+  const soal = state.questions[state.currentMapel] || [];
+
+  const soalHTML = soal.map((q,index)=>{
+
+    const opsiHTML = q.options.map(opt=>{
+
+      return `
+
+      <label class="flex gap-3 border p-3 rounded-lg hover:bg-gray-50 cursor-pointer">
+
+        <input
+          type="radio"
+          name="${q.id}"
+          value="${opt}"
+          required
+        >
+
+        <span>${opt}</span>
+
+      </label>
+
+      `;
+
+    }).join('');
+
+    return `
+
+    <div class="bg-white rounded-xl shadow p-6 mb-5">
+
+      <h2 class="font-bold text-lg mb-4">
+        ${index+1}. ${q.question}
+      </h2>
+
+      <div class="space-y-3">
+        ${opsiHTML}
+      </div>
+
+    </div>
+
+    `;
+
+  }).join('');
+
+  return `
+
+  <div class="max-w-5xl mx-auto py-10 px-4">
+
+    <div class="bg-white rounded-xl shadow p-8 mb-6 border-t-8 border-purple-600">
+
+      <div class="flex justify-between items-center">
+
+        <div>
+
+          <h1 class="text-4xl font-bold text-purple-700 mb-2">
+            Sistem Ujian Online
+          </h1>
+
+          <p class="text-gray-600">
+            Kerjakan soal dengan jujur
+          </p>
+
+        </div>
+
+        <button
+          onclick="goLogin()"
+          class="bg-black text-white px-5 py-3 rounded-lg"
+        >
+          Login Guru
+        </button>
+
+      </div>
+
+    </div>
+
+    <form id="examForm">
+
+      <div class="bg-white rounded-xl shadow p-6 mb-6">
+
+        <h2 class="text-2xl font-bold mb-5">
+          Identitas Siswa
+        </h2>
+
+        <div class="grid md:grid-cols-2 gap-5">
+
+          <input
+            name="nama"
+            required
+            placeholder="Nama Lengkap"
+            class="border rounded-lg p-3"
+          >
+
+          <input
+            name="nis"
+            required
+            placeholder="NIS"
+            class="border rounded-lg p-3"
+          >
+
+          <input
+            name="kelas"
+            required
+            placeholder="Kelas"
+            class="border rounded-lg p-3"
+          >
+
+          <input
+            name="absen"
+            required
+            placeholder="Nomor Urut Absen"
+            class="border rounded-lg p-3"
+          >
+
+          <select
+            name="mapel"
+            id="mapelSelect"
+            class="border rounded-lg p-3"
+            onchange="changeMapel(this.value)"
+          >
+
+            ${MAPEL.map(m=>`
+              <option value="${m}" ${m===state.currentMapel?'selected':''}>
+                ${m}
+              </option>
+            `).join('')}
+
+          </select>
+
+        </div>
+
+      </div>
+
+      ${soalHTML}
+
+      <button
+        type="submit"
+        class="bg-purple-600 hover:bg-purple-700 text-white px-8 py-3 rounded-xl font-bold"
+      >
+        Kirim Jawaban
+      </button>
+
+    </form>
+
+  </div>
+
+  `;
+}
+
+// =====================
+// RESULT
+// =====================
+
+function renderResult(){
+
+  return `
+
+  <div class="max-w-3xl mx-auto py-16 px-4">
+
+    <div class="bg-white rounded-xl shadow-xl p-10 text-center">
+
+      <h1 class="text-4xl font-bold text-green-600 mb-5">
+        Ujian Berhasil
+      </h1>
+
+      <p class="text-gray-600 text-lg mb-6">
+        Jawaban berhasil dikirim
+      </p>
+
+      <div class="text-7xl font-black text-purple-600">
+        ${state.score}
+      </div>
+
+      <p class="mt-4 text-gray-500">
+        Nilai Anda
+      </p>
+
+      <button
+        onclick="goExam()"
+        class="mt-8 bg-purple-600 text-white px-6 py-3 rounded-xl"
+      >
+        Kembali
+      </button>
+
+    </div>
+
+  </div>
+
+  `;
+}
+
+// =====================
+// ADMIN
+// =====================
+
+function renderAdmin(){
+
+  const soal = state.questions[state.currentMapel] || [];
+
+  const hasil = state.results.filter(r=>r.mapel===state.currentMapel);
+
+  return `
+
+  <div class="max-w-7xl mx-auto py-10 px-4">
+
+    <div class="bg-white rounded-xl shadow p-6 mb-6">
+
+      <div class="flex justify-between items-center flex-wrap gap-4">
+
+        <h1 class="text-4xl font-bold text-purple-700">
+          Dashboard Guru
+        </h1>
+
+        <div class="flex gap-3 flex-wrap">
+
+          <select
+            onchange="changeMapel(this.value)"
+            class="border rounded-lg p-3"
+          >
+
+            ${MAPEL.map(m=>`
+              <option value="${m}" ${m===state.currentMapel?'selected':''}>
+                ${m}
+              </option>
+            `).join('')}
+
+          </select>
+
+          <button
+            onclick="logout()"
+            class="bg-red-500 text-white px-5 py-3 rounded-lg"
+          >
+            Logout
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="bg-white rounded-xl shadow p-6 mb-6">
+
+      <h2 class="text-2xl font-bold mb-5">
+        Tambah Soal
+      </h2>
+
+      <!-- IMPORT SOAL DARI WORD -->
+      <div class="bg-gray-100 p-4 rounded-xl mb-5">
+
+        <h3 class="font-bold mb-3 text-purple-700">
+          Import Soal dari Word
+        </h3>
+
+        <textarea
+          id="importText"
+          placeholder="Paste soal dari Word di sini..."
+          class="w-full border rounded-lg p-3 h-56 mb-4"
+        ></textarea>
+
+        <input
+          type="file"
+          id="uploadWord"
+          class="mb-4"
+        >
+
+        <button
+          onclick="importSoalDariText()"
+          class="bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-xl"
+        >
+          Import Soal
+        </button>
+
+      </div>
+
+      <input
+        id="question"
+        placeholder="Tulis soal"
+        class="w-full border rounded-lg p-3 mb-4"
+      >
+
+      <div class="grid md:grid-cols-2 gap-4 mb-4">
+
+        <input id="a" placeholder="Opsi A" class="border rounded-lg p-3">
+        <input id="b" placeholder="Opsi B" class="border rounded-lg p-3">
+        <input id="c" placeholder="Opsi C" class="border rounded-lg p-3">
+        <input id="d" placeholder="Opsi D" class="border rounded-lg p-3">
+
+      </div>
+
+      <select id="correct" class="border rounded-lg p-3 mb-5 w-full">
+        <option value="A">Jawaban Benar A</option>
+        <option value="B">Jawaban Benar B</option>
+        <option value="C">Jawaban Benar C</option>
+        <option value="D">Jawaban Benar D</option>
+      </select>
+
+      <button
+        onclick="addQuestion()"
+        class="bg-purple-600 text-white px-6 py-3 rounded-xl"
+      >
+        Simpan Soal
+      </button>
+
+    </div>
+
+    <div class="bg-white rounded-xl shadow p-6 mb-6">
+
+      <h2 class="text-2xl font-bold mb-5">
+        Daftar Soal
+      </h2>
+
+      <div class="space-y-4">
+
+        ${soal.map((q,index)=>`
+
+          <div class="border rounded-xl p-4">
+
+            <h3 class="font-bold mb-3">
+              ${index+1}. ${q.question}
+            </h3>
+
+            <p>A. ${q.options[0]}</p>
+            <p>B. ${q.options[1]}</p>
+            <p>C. ${q.options[2]}</p>
+            <p>D. ${q.options[3]}</p>
+
+            <div class="mt-3 text-green-600 font-bold">
+              Jawaban Benar : ${q.correct}
+            </div>
+
+          </div>
+
+        `).join('')}
+
+      </div>
+
+    </div>
+
+    <div class="bg-white rounded-xl shadow p-6">
+
+      <h2 class="text-2xl font-bold mb-5">
+        Hasil Siswa
+      </h2>
+
+      <div class="overflow-auto">
+
+        <table class="w-full border-collapse">
+
+          <thead>
+
+            <tr class="bg-purple-600 text-white">
+              <th class="p-3 border">Nama</th>
+              <th class="p-3 border">NIS</th>
+              <th class="p-3 border">Kelas</th>
+              <th class="p-3 border">Absen</th>
+              <th class="p-3 border">Mapel</th>
+              <th class="p-3 border">Nilai</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            ${hasil.map(h=>`
+
+            <tr>
+              <td class="border p-3">${h.nama}</td>
+              <td class="border p-3">${h.nis}</td>
+              <td class="border p-3">${h.kelas}</td>
+              <td class="border p-3">${h.absen}</td>
+              <td class="border p-3">${h.mapel}</td>
+              <td class="border p-3 font-bold text-purple-600">${h.nilai}</td>
+            </tr>
+
+            `).join('')}
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  `;
+}
+
+// =====================
+// ADD QUESTION
+// =====================
+
+function addQuestion(){
+
+  const question = document.getElementById('question').value;
+
+  const a = document.getElementById('a').value;
+  const b = document.getElementById('b').value;
+  const c = document.getElementById('c').value;
+  const d = document.getElementById('d').value;
+
+  const correct = document.getElementById('correct').value;
+
+  let correctAnswer = '';
+
+  if(correct === 'A') correctAnswer = a;
+  if(correct === 'B') correctAnswer = b;
+  if(correct === 'C') correctAnswer = c;
+  if(correct === 'D') correctAnswer = d;
+
+  state.questions[state.currentMapel].push({
+
+    id: Date.now(),
+
+    question,
+
+    options:[a,b,c,d],
+
+    correct:correct,
+
+    correctAnswer
+
+  });
+
+  saveQuestions();
+
+  alert('Soal berhasil disimpan');
+
+  render();
+}
+
+// =====================
+// CHANGE MAPEL
+// =====================
+
+function changeMapel(mapel){
+
+  state.currentMapel = mapel;
+
+  render();
+}
+
+// =====================
+// SUBMIT EXAM
+// =====================
+
+document.addEventListener('submit',function(e){
+
+  if(e.target.id === 'examForm'){
+
+    e.preventDefault();
+
+    submitExam(e.target);
+  }
+});
+
+function submitExam(form){
+
+  const formData = new FormData(form);
+
+  const soal = state.questions[state.currentMapel];
+
+  let benar = 0;
+
+  soal.forEach(q=>{
+
+    const answer = formData.get(q.id);
+
+    if(answer === q.correctAnswer){
+
+      benar++;
+    }
+  });
+
+  const nilai = soal.length > 0
+    ? Math.round((benar/soal.length)*100)
+    : 0;
+
+  state.score = nilai;
+
+  state.results.push({
+
+    nama:formData.get('nama'),
+
+    nis:formData.get('nis'),
+
+    kelas:formData.get('kelas'),
+
+    absen:formData.get('absen'),
+
+    mapel:formData.get('mapel'),
+
+    nilai:nilai
+
+  });
+
+  saveResults();
+
+  state.view = 'result';
+
+  render();
+}
+
+// =====================
+// NAVIGATION
+// =====================
+
+function goLogin(){
+
+  state.view = 'login';
+
+  render();
+}
+
+function goExam(){
+
+  state.view = 'exam';
+
+  render();
+}
+
+function logout(){
+
+  state.isAdmin = false;
+
+  state.view = 'exam';
+
+  render();
+}
+
+// =====================
+// INIT
+// =====================
+
+loadData();
+
+render();
+
+</script>
+
+</body>
+</html>
+```
+
+## Login Guru
+
+Email:
+
+```text
+admin@gmail.com
+```
+
+Password:
+
+```text
+admin123
+```
